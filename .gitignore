@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.idea
+wandb/
+lightning_logs/
+slurm_logs/
+logs/
+checkpoints*/
+weights/
+results/
+local_res/
+hf_export/
+second_binpred/
+*visual
+for_release/

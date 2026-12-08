@@ -1,0 +1,71 @@
+config_tag: changeflow
+seed: 42
+wandb_proj: None
+vis_path: False
+
+data:
+  dataset: "oscd96"
+  pretrain_dataset: "oscd96"
+  img_size: 256
+  num_workers: 8
+  batch_size: 32
+  pin_memory: True
+
+  data_path: ./datasets
+  load_in_mem: "hdf5"
+  use_hf: True
+
+train:
+  ckpt: False
+  epochs: 300
+  val_freq: 15
+  base_lr: 1e-4
+  weight_decay: 0
+  layer_decay: 0.99
+  muon: "muon"
+  grad_clip_val: 1
+  lr_scheduler:
+    type: "cosine"
+    ratio_t0: 1
+  loss:
+    - X
+  transforms:
+    - VerticalFlip: { p: 0.3 }
+    - HorizontalFlip: { p: 0.3 }
+    - Rotate: { limit: [ -90, 90 ], p: 0.3 }
+    - Normalize: { mean: [ 0.485, 0.456, 0.406 ], std: [ 0.229, 0.224, 0.225 ] }
+  strategy:
+    class_path: models.diff_strat.rf_sdxl_featup_rep.RF_SDXL
+    init_args:
+      sampling: ln
+      sample_steps: 10
+      reps: 5
+      cond: diff
+      up_method: bicubic
+      th: 0.3 # same as 2 preds need to be pos out of 5
+      dit_args:
+        dim: 256
+        n_layers: 10
+        n_heads: 8
+        num_classes: 2
+        patch_size: 1
+
+encoder:
+  class_path: models.modules.hf_backbone.HFBackbone
+  init_args:
+    model_name: facebook/dinov3-vitl16-pretrain-lvd1689m
+    return_layers: [23]
+    lr: 5e-5
+    train_args:
+      pretrained: True
+      finetune: True
+
+pre_diff:
+  class_path: models.modules.simple_prediff.FeatLN
+
+diff:
+  class_path: models.modules.simple_diff.SubAbsDiff
+
+decoder:
+  train:
+    class_path: models.modules.simple_upscale.NoDec
